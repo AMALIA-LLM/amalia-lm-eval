@@ -1,4 +1,5 @@
 import logging
+import os
 import re
 from functools import cache
 from typing import TYPE_CHECKING, Union
@@ -24,7 +25,19 @@ def get_tokenizer(
     pretrained = tokenizer or pretrained
     assert pretrained, "No tokenizer or pretrained provided."
     eval_logger.info(f"Using tokenizer {pretrained} for synthetic tasks.")
-    return AutoTokenizer.from_pretrained(pretrained, trust_remote_code=True)
+    # Executing custom tokenizer code from the Hub is opt-in: pass
+    # trust_remote_code=True or set AMALIA_TRUST_REMOTE_CODE=1.
+    trust_remote_code = bool(
+        kwargs.get("trust_remote_code")
+        or os.getenv("AMALIA_TRUST_REMOTE_CODE", "0") == "1"
+    )
+    if trust_remote_code:
+        eval_logger.warning(
+            "trust_remote_code is ENABLED for tokenizer %s", pretrained
+        )
+    return AutoTokenizer.from_pretrained(
+        pretrained, trust_remote_code=trust_remote_code
+    )
 
 
 def postprocess_pred(prediction: list[str]) -> list[str]:

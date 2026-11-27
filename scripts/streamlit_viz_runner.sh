@@ -63,7 +63,7 @@ echo "Starting periodic sync + Streamlit"
 echo "Local dir: $LOCAL_DIR"
 
 # --- START STREAMLIT ---
-streamlit run --server.port "$STREAMLIT_PORT" --server.address 0.0.0.0 streamlit_viz.py -- --folder_path "$LOCAL_DIR" &
+streamlit run --server.port "$STREAMLIT_PORT" --server.address 127.0.0.1 streamlit_viz.py -- --folder_path "$LOCAL_DIR" &
 STREAMLIT_PID=$!
 
 echo "Streamlit PID = $STREAMLIT_PID"

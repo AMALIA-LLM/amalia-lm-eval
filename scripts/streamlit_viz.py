@@ -406,6 +406,6 @@ if not filtered.empty:
 # ssh -L 8501:localhost:8501 user@remote_server
 
 # then run the streamlit app with (in remote server):
-# streamlit run streamlit_viz.py --server.port 8501 --server.address 0.0.0.0
+# streamlit run streamlit_viz.py --server.port 8501 --server.address 127.0.0.1
 
-# streamlit run --server.port 8501 --server.address 0.0.0.0 streamlit_viz.py -- --folder_path "/path_to_folder_with_csv_files"
+# streamlit run --server.port 8501 --server.address 127.0.0.1 streamlit_viz.py -- --folder_path "/path_to_folder_with_csv_files"
