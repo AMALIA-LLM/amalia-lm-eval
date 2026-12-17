@@ -9,14 +9,7 @@ source "$SCRIPT_DIR/util_env.sh"
 # shellcheck disable=SC1090
 source "$SCRIPT_DIR/util_functions.sh"
 
-# --- Output Directory Configuration ---
-# Require DEFAULT_EVAL_OUTPUT_DIR to be set in .env unless user passes -o
-if [ -z "${DEFAULT_EVAL_OUTPUT_DIR:-}" ]; then
-    echo "❌ ERROR: DEFAULT_EVAL_OUTPUT_DIR is not set in .env. Please set it or pass -o/--output on the command line." >&2
-    exit 1
-fi
-
-OUTPUT_DIR="${DEFAULT_EVAL_OUTPUT_DIR}"
+OUTPUT_DIR="${DEFAULT_EVAL_OUTPUT_DIR:-}"
 
 # --- Activate Python Environment ---
 # Activation (if any) is handled by util_env.sh via ACTIVATE_ENV
@@ -52,6 +45,10 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -o|--output)
+            if [[ -z "${2:-}" || "$2" == -* ]]; then
+                echo "❌ ERROR: $1 requires a directory argument." >&2
+                exit 1
+            fi
             OUTPUT_DIR="$2"
             shift 2
             ;;
@@ -90,6 +87,12 @@ if [ -n "$LORA_LOCAL_PATH" ]; then
         echo "❌ ERROR: Provided LoRA path '$LORA_LOCAL_PATH' is invalid (adapter_model.safetensors not found)." >&2
         exit 1
     fi
+fi
+
+# Check the output directory after letting -o/--output override the default.
+if [ -z "$OUTPUT_DIR" ]; then
+    echo "❌ ERROR: DEFAULT_EVAL_OUTPUT_DIR is not set in .env. Please set it or pass -o/--output on the command line." >&2
+    exit 1
 fi
 
 # Ensure OUTPUT_DIR exists
@@ -236,7 +239,7 @@ for model in "${checkpoints[@]}"; do
     amalia --tasks "amalia_pt_text_completion" \
         --model_name_or_path $model \
         $lora_cmd_part \
-        --model_output_dir $outdir \
+        --model_output_dir "$outdir" \
         --slurm_config "$SLURM_CONFIG" \
         --harness-args.num_fewshot 3 \
         --y
@@ -245,7 +248,7 @@ for model in "${checkpoints[@]}"; do
     amalia --tasks "pt_exams" \
         --model_name_or_path $model \
         $lora_cmd_part \
-        --model_output_dir $outdir \
+        --model_output_dir "$outdir" \
         --slurm_config "$SLURM_CONFIG" \
         --harness-args.num_fewshot 3 \
         --y
