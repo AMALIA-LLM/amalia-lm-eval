@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from lm_eval.api.task import ConfigurableTask
-from lm_eval.utils import load_yaml_config
+from lm_eval.tasks._yaml_loader import load_yaml
 
 REPO = Path(__file__).resolve().parents[1]
 TASKS = REPO / "tasks/amalia-bench/saudade-pt"
@@ -17,7 +17,7 @@ class SaudadeTaskTest(unittest.TestCase):
             ("saudade_chat_cot_pt.yaml", ["A", "A", "B", "A"]),
         ]:
             with self.subTest(task=filename):
-                config = load_yaml_config(str(TASKS / filename))
+                config = load_yaml(TASKS / filename)
                 self.assertEqual(config["dataset_path"], "amalia-llm/saudade-pt")
                 self.assertEqual(config["dataset_name"], "pt_binary")
                 self.assertEqual(
@@ -63,7 +63,7 @@ class SaudadePreparationTest(unittest.TestCase):
         ]
         cls.dataset_type = Dataset
         cls.prepare = staticmethod(
-            load_yaml_config(str(TASKS / "saudade_mcq_pt.yaml"))["process_docs"]
+            load_yaml(TASKS / "saudade_mcq_pt.yaml")["process_docs"]
         )
 
     def dataset(self, records):
