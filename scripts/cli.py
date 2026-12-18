@@ -17,6 +17,7 @@ import tyro
 
 from configs.models import HARNESS_MODEL_CONFIGS
 from configs.slurm import SLURM_CONFIGS
+from slurm_envguard import MissingEnvConfigError, validate_profile
 from tasks.configs import HARNESS_TASK_CONFIGS, TASK_GROUPS
 
 # Configure logger
@@ -145,6 +146,16 @@ def _resolve_tasks(config: EvalConfig) -> Sequence[str]:
     return TASK_GROUPS[config.task_group]
 
 
+PROFILE_REQUIREMENTS = {
+    "marenostrum": {
+        "hf_home": "HF_CACHE_REMOTE",
+        "hf_hub_cache": "HF_CACHE_REMOTE",
+        "hf_assets_cache": "HF_CACHE_REMOTE",
+        "hf_datasets_cache": "HF_CACHE_REMOTE",
+    },
+}
+
+
 def _apply_slurm_defaults(config: EvalConfig) -> None:
     if not config.slurm_config:
         return
@@ -158,16 +169,13 @@ def _apply_slurm_defaults(config: EvalConfig) -> None:
     selected_config = SLURM_CONFIGS[config.slurm_config]
     logging.info(f"Selected config: {selected_config}")
 
-    missing = [
-        key
-        for key in ("hf_home", "hf_hub_cache", "hf_assets_cache", "hf_datasets_cache")
-        if hasattr(selected_config, key) and getattr(selected_config, key) is None
-    ]
-    if missing:
-        raise ValueError(
-            f"SLURM profile '{config.slurm_config}' needs HF_CACHE_REMOTE to be set "
-            f"(in the environment or in .env); unresolved: {', '.join(missing)}"
-        )
+    required = PROFILE_REQUIREMENTS.get(config.slurm_config)
+    if required:
+        try:
+            validate_profile(config.slurm_config, selected_config, required)
+        except MissingEnvConfigError as exc:
+            # Keep raising a plain ValueError, as before.
+            raise ValueError(str(exc)) from None
 
     for key, value in asdict(selected_config).items():
         setattr(config, key, value)
